@@ -203,4 +203,69 @@
     flushQueue();
     updateMarkers();
     tick();
+
+    // --- Monitoring perangkat & pesan proktor (v5 §6.7.2 & §6.7.4) ---
+    // Pindah aplikasi / aplikasi ke latar dicatat sebagai peristiwa
+    // (dipakai deteksi anomali — indikasi untuk proktor, bukan vonis).
+    var lastSwitchSent = 0;
+    function postDeviceEvent(type) {
+        if (!cfg.eventUrl) return;
+        var now = Date.now();
+        if (now - lastSwitchSent < 5000) return; // debounce 5 detik
+        lastSwitchSent = now;
+        fetch(cfg.eventUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf, 'Accept': 'application/json' },
+            body: JSON.stringify({ type: type }),
+        }).catch(function () {});
+    }
+    document.addEventListener('visibilitychange', function () {
+        if (document.hidden) postDeviceEvent('app_background');
+        else postDeviceEvent('app_foreground');
+    });
+    window.addEventListener('blur', function () { postDeviceEvent('app_switch'); });
+
+    // Heartbeat perangkat tiap 60 detik (baterai, jaringan, status aplikasi).
+    function sendHeartbeat() {
+        if (!cfg.heartbeatUrl) return;
+        var payload = { app_state: document.hidden ? 'background' : 'foreground' };
+        if (navigator.connection && navigator.connection.effectiveType) {
+            payload.network_type = navigator.connection.effectiveType;
+        }
+        function post() {
+            fetch(cfg.heartbeatUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': cfg.csrf, 'Accept': 'application/json' },
+                body: JSON.stringify(payload),
+            }).catch(function () {});
+        }
+        if (navigator.getBattery) {
+            navigator.getBattery().then(function (b) {
+                payload.battery_level = Math.round(b.level * 100);
+                post();
+            }).catch(post);
+        } else {
+            post();
+        }
+    }
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 60000);
+
+    // Poll pesan proktor tiap 30 detik; tampilkan sebagai banner.
+    var proctorBanner = document.getElementById('proctor-banner');
+    var proctorText = document.getElementById('proctor-text');
+    function pollMessages() {
+        if (!cfg.messagesUrl || !proctorBanner) return;
+        fetch(cfg.messagesUrl, { headers: { 'Accept': 'application/json' } })
+            .then(function (resp) { return resp.ok ? resp.json() : null; })
+            .then(function (data) {
+                if (data && data.messages && data.messages.length > 0) {
+                    var last = data.messages[data.messages.length - 1];
+                    proctorText.textContent = last.from + ': ' + last.message;
+                    proctorBanner.classList.remove('hidden');
+                }
+            })
+            .catch(function () {});
+    }
+    setInterval(pollMessages, 30000);
 })();

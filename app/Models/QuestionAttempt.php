@@ -15,6 +15,7 @@ class QuestionAttempt extends Model
         'question_version',
         'sort_order',
         'answer',
+        'answered_at',
         'score',
         'max_score',
         'graded_at',
@@ -24,6 +25,7 @@ class QuestionAttempt extends Model
     {
         return [
             'answer' => 'array',
+            'answered_at' => 'datetime',
             'score' => 'decimal:2',
             'max_score' => 'decimal:2',
             'graded_at' => 'datetime',

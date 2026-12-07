@@ -24,6 +24,18 @@
                 <div class="mb-4 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 text-blue-800 dark:text-blue-200 px-4 py-3 rounded-md text-sm">{{ session('info') }}</div>
             @endif
 
+            @if (isset($messages) && $messages->isNotEmpty())
+                <div class="mb-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 px-4 py-3 rounded-md text-sm">
+                    <strong>Pesan dari proktor:</strong>
+                    @foreach ($messages as $m)
+                        <p>{{ $m->sender?->name ?? 'Proktor' }}: {{ $m->message }}</p>
+                    @endforeach
+                </div>
+            @endif
+            <div id="proctor-banner" class="hidden mb-4 bg-indigo-50 dark:bg-indigo-900/20 border border-indigo-200 dark:border-indigo-800 text-indigo-800 dark:text-indigo-200 px-4 py-3 rounded-md text-sm">
+                <strong>Pesan dari proktor:</strong> <span id="proctor-text"></span>
+            </div>
+
             <div id="offline-banner" class="hidden mb-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200 px-4 py-3 rounded-md text-sm">
                 Koneksi terputus — jawaban disimpan di perangkat ini dan akan dikirim otomatis saat koneksi kembali.
                 <button type="button" id="sync-now" class="ml-2 underline font-semibold">Sinkronkan sekarang</button>
@@ -91,6 +103,9 @@
         window.UJIAN = {
             saveUrl: @json(route('take.save', $attempt)),
             submitUrl: @json(route('take.submit', $attempt)),
+            eventUrl: @json(route('devices.event')),
+            heartbeatUrl: @json(route('devices.heartbeat')),
+            messagesUrl: @json(route('take.messages', $attempt)),
             remainingSeconds: {{ $remaining }},
             attemptId: {{ $attempt->id }},
             csrf: @json(csrf_token()),

@@ -141,6 +141,22 @@ class DeviceBindingService
     }
 
     /**
+     * Perangkat pengguna ini dari request (berdasarkan id perangkat
+     * klien). Mengembalikan null bila perangkat belum terdaftar.
+     */
+    public function deviceFromRequest(Request $request): ?Device
+    {
+        $user = $request->user();
+        if (! $user) {
+            return null;
+        }
+
+        return Device::where('user_id', $user->id)
+            ->where('device_id', $this->clientDeviceId($request))
+            ->first();
+    }
+
+    /**
      * Periksa apakah perangkat pada request ini adalah perangkat terikat
      * pengguna. Di web: kembalikan peringatan + catat peristiwa bila
      * tidak terikat (bukan pemblokiran keras).

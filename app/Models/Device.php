@@ -22,12 +22,21 @@ class Device extends Model
         'ip_address',
         'status',
         'last_seen_at',
+        'battery_level',
+        'network_type',
+        'app_version',
+        'app_state',
+        'switch_count',
+        'is_rooted',
+        'last_heartbeat_at',
     ];
 
     protected function casts(): array
     {
         return [
             'last_seen_at' => 'datetime',
+            'last_heartbeat_at' => 'datetime',
+            'is_rooted' => 'boolean',
         ];
     }
 
@@ -61,5 +70,35 @@ class Device extends Model
     public function activeBinding()
     {
         return $this->hasOne(DeviceBinding::class, 'device_id')->where('status', 'active');
+    }
+
+    /**
+     * Apakah perangkat ini online (heartbeat < 2 menit lalu).
+     * "Online" di sini berarti terakhir terlihat baru-baru ini,
+     * bukan koneksi yang dijamin — tampilkan apa adanya di panel.
+     */
+    public function isOnline(?\DateTimeInterface $at = null): bool
+    {
+        $seen = $this->last_heartbeat_at ?? $this->last_seen_at;
+        if (! $seen) {
+            return false;
+        }
+        $at = $at ?? now();
+
+        return $seen->diffInMinutes($at) < 2;
+    }
+
+    /**
+     * Apakah perangkat ini offline lebih dari 5 menit (v5 §6.7.4).
+     */
+    public function isOfflineLong(?\DateTimeInterface $at = null): bool
+    {
+        $seen = $this->last_heartbeat_at ?? $this->last_seen_at;
+        if (! $seen) {
+            return false;
+        }
+        $at = $at ?? now();
+
+        return $seen->diffInMinutes($at) >= 5;
     }
 }

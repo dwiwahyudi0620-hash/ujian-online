@@ -88,11 +88,28 @@ class User extends Authenticatable
     }
 
     /**
+     * Ruangan yang ditugaskan kepada pengguna ini sebagai Pengawas
+     * (v5 §6.7.1).
+     */
+    public function supervisedRooms()
+    {
+        return $this->belongsToMany(\App\Models\Room::class, 'room_supervisors')->withTimestamps();
+    }
+
+    /**
      * Attempt (keikutsertaan ujian) pengguna ini.
      */
     public function attempts()
     {
         return $this->hasMany(Attempt::class);
+    }
+
+    /**
+     * Perangkat yang pernah didaftarkan pengguna ini (v5 §6.7.4).
+     */
+    public function devices()
+    {
+        return $this->hasMany(\App\Models\Device::class);
     }
 
     /**

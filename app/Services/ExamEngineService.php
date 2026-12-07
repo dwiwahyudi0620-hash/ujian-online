@@ -152,7 +152,14 @@ class ExamEngineService
                 if (! $row) {
                     continue;
                 }
-                $row->answer = $this->normalizeAnswer($answer);
+                $normalized = $this->normalizeAnswer($answer);
+                $changed = json_encode($normalized) !== json_encode($row->answer);
+                $row->answer = $normalized;
+                // Waktu jawab terakhir (dipakai deteksi anomali jawaban
+                // sangat cepat — v5 §6.7.2).
+                if ($changed && $normalized !== null && $normalized !== '' && $normalized !== []) {
+                    $row->answered_at = now();
+                }
                 $row->save();
                 $saved++;
             }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Alert;
+use App\Models\Attempt;
 use App\Models\Device;
 use App\Models\DeviceBinding;
 use App\Services\DeviceBindingService;
@@ -122,5 +124,101 @@ class DeviceController extends Controller
         $this->devices->reviewSwitch($binding, $request->user(), false);
 
         return back()->with('success', 'Pengajuan pergantian perangkat ditolak.');
+    }
+
+    /**
+     * Heartbeat perangkat (v5 §6.7.4): status berkala dari perangkat /
+     * browser siswa — baterai, jaringan, versi aplikasi, status
+     * aplikasi depan/latar, dan deteksi root. Yang dipantau hanya
+     * status terkait ujian, BUKAN isi HP siswa.
+     */
+    public function heartbeat(Request $request)
+    {
+        $data = $request->validate([
+            'battery_level' => 'nullable|integer|min:0|max:100',
+            'network_type' => 'nullable|string|max:32',
+            'app_version' => 'nullable|string|max:32',
+            'app_state' => 'nullable|in:foreground,background',
+            'is_rooted' => 'nullable|boolean',
+        ]);
+
+        $device = $this->devices->deviceFromRequest($request);
+        if (! $device || (int) $device->user_id !== (int) $request->user()->id) {
+            return response()->json(['ok' => false, 'message' => 'Perangkat belum terdaftar.'], 404);
+        }
+
+        $device->fill([
+            'battery_level' => $data['battery_level'] ?? $device->battery_level,
+            'network_type' => $data['network_type'] ?? $device->network_type,
+            'app_version' => $data['app_version'] ?? $device->app_version,
+            'app_state' => $data['app_state'] ?? $device->app_state,
+            'is_rooted' => $data['is_rooted'] ?? $device->is_rooted,
+            'last_heartbeat_at' => now(),
+            'last_seen_at' => now(),
+        ]);
+        $device->save();
+
+        // Peringatan perangkat (v5 §6.7.4).
+        $hasActiveAttempt = Attempt::where('user_id', $request->user()->id)
+            ->where('status', 'started')->exists();
+
+        if ($hasActiveAttempt && $device->battery_level !== null && $device->battery_level < 15) {
+            Alert::raise(
+                'perangkat', 'waspada',
+                'Baterai di bawah 15% saat ujian: '.($request->user()->name ?? ('siswa #'.$request->user()->id)),
+                'Perangkat '.($device->device_name ?? $device->device_id).' baterai '.$device->battery_level.'% saat ujian berjalan. Ingatkan siswa untuk mengisi daya.',
+                'device', $device->id
+            );
+        }
+
+        if ($device->is_rooted) {
+            Alert::raise(
+                'perangkat', 'kritis',
+                'Perangkat ter-root terdeteksi: '.($request->user()->name ?? ('siswa #'.$request->user()->id)),
+                'Perangkat '.($device->device_name ?? $device->device_id).' melaporkan status root. Perlu dicek proktor/teknisi.',
+                'device', $device->id
+            );
+        }
+
+        $minVersion = config('app.min_app_version', '1.0.0');
+        if ($device->app_version && version_compare($device->app_version, $minVersion, '<')) {
+            Alert::raise(
+                'perangkat', 'waspada',
+                'Versi aplikasi lama: '.($request->user()->name ?? ('siswa #'.$request->user()->id)),
+                'Perangkat memakai versi aplikasi '.$device->app_version.' (minimum '.$minVersion.'). Minta siswa memperbarui aplikasi.',
+                'device', $device->id
+            );
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    /**
+     * Peristiwa perangkat dari klien (v5 §6.7.2): pindah aplikasi,
+     * aplikasi ke latar/depan — dipakai deteksi anomali.
+     */
+    public function event(Request $request)
+    {
+        $data = $request->validate([
+            'type' => 'required|in:app_switch,app_background,app_foreground',
+            'detail' => 'nullable|string|max:500',
+        ]);
+
+        $device = $this->devices->deviceFromRequest($request);
+        if (! $device || (int) $device->user_id !== (int) $request->user()->id) {
+            return response()->json(['ok' => false, 'message' => 'Perangkat belum terdaftar.'], 404);
+        }
+
+        $this->devices->logEvent($device, $request->user(), $data['type'], [
+            'detail' => $data['detail'] ?? null,
+        ]);
+
+        if (in_array($data['type'], ['app_switch', 'app_background'], true)) {
+            $device->increment('switch_count');
+        }
+
+        $device->update(['last_seen_at' => now()]);
+
+        return response()->json(['ok' => true]);
     }
 }

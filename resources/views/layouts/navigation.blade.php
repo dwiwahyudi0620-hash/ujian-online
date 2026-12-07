@@ -35,6 +35,16 @@
                             {{ __('Monitor Ujian') }}
                         </x-nav-link>
                     @endif
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru', 'pengawas', 'teknisi', 'kepsek'], true))
+                        <x-nav-link :href="route('command-center.index')" :active="request()->routeIs('command-center.*')">
+                            {{ __('Pusat Kendali') }}
+                        </x-nav-link>
+                    @endif
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
+                        <x-nav-link :href="route('sessions.index')" :active="request()->routeIs('sessions.*') || request()->routeIs('rooms.*')">
+                            {{ __('Sesi & Ruangan') }}
+                        </x-nav-link>
+                    @endif
                     @if (in_array(Auth::user()->role, ['super_admin', 'admin'], true))
                         <x-nav-link :href="route('devices.index')" :active="request()->routeIs('devices.index')">
                             {{ __('Perangkat') }}
@@ -121,6 +131,16 @@
             @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru', 'pengawas', 'kepsek'], true))
                 <x-responsive-nav-link :href="route('exams.monitor-index')" :active="request()->routeIs('exams.monitor*')">
                     {{ __('Monitor Ujian') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru', 'pengawas', 'teknisi', 'kepsek'], true))
+                <x-responsive-nav-link :href="route('command-center.index')" :active="request()->routeIs('command-center.*')">
+                    {{ __('Pusat Kendali') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
+                <x-responsive-nav-link :href="route('sessions.index')" :active="request()->routeIs('sessions.*') || request()->routeIs('rooms.*')">
+                    {{ __('Sesi & Ruangan') }}
                 </x-responsive-nav-link>
             @endif
             @if (in_array(Auth::user()->role, ['super_admin', 'admin'], true))

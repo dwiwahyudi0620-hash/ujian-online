@@ -16,6 +16,14 @@ Mesin ujian minggu 6–8 selesai: penyusun ujian (manual + acak), attempt
 penilaian esai manual dengan rubrik, re-grade (`exam:regrade` +
 tombol Admin), sinkron offline (paket terenkripsi AES + kirim jawaban),
 device binding (peringatan + log di web), monitor attempt (pengawas).
+Pusat Kendali Ujian minggu 9 selesai: sesi & ruangan + peserta dan
+daftar hadir (impor CSV), tiga panel hari-H (ujian, server, perangkat),
+monitoring ujian real-time (polling 20 detik), deteksi anomali (pindah
+aplikasi, jawaban sangat cepat, pola identik, login ganda — indikasi,
+bukan vonis), tindakan proktor (kunci attempt, kirim pesan, catat
+kejadian), monitoring server (monitor :8090 + metrik ujian, cuplikan
+tiap 30 detik), heartbeat perangkat + peringatan baterai/root/offline.
+Yang dipantau hanya status terkait ujian, BUKAN isi HP siswa.
 
 ## Menjalankan (server t310)
 
@@ -80,13 +88,25 @@ Tabel lanjutan minggu 6–8:
 
 - `exam_questions` — kaitan ujian ↔ soal (urutan dasar, bobot, versi soal).
 - `question_attempts` — jawaban per soal per attempt (urutan per siswa,
-  versi soal saat dikerjakan, jawaban JSON, skor per soal).
+  versi soal saat dikerjakan, jawaban JSON, skor per soal, `answered_at`).
 - `exam_packages` — paket soal offline terenkripsi (token, hash paket).
 - `offline_answers` — jawaban offline yang masuk lewat sinkronisasi
   (idempotent per soal; status synced/rejected).
 - `devices` + `device_bindings` + `device_events` — perangkat siswa,
   pengikatan akun–perangkat, dan log peristiwa perangkat.
 - `essay_grades` — penilaian esai guru (skor per kriteria rubrik).
+
+Tabel lanjutan minggu 9 (Pusat Kendali):
+
+- `rooms` + `room_supervisors` — ruangan ujian + Pengawas per ruangan.
+- `exam_sessions` + `session_participants` — sesi (ujian + ruangan +
+  jadwal + token) + peserta dan daftar hadir.
+- `proctor_messages` — pesan proktor ke perangkat siswa.
+- `alerts` — peringatan aktif (ujian/server/perangkat; info/waspada/kritis).
+- `server_metrics` — cuplikan metrik server tiap ±30 detik.
+- `attempts` ditambah `locked_at/locked_by/lock_reason` (kunci proktor);
+  `devices` ditambah baterai/jaringan/versi aplikasi/status aplikasi/
+  `switch_count`/root/heartbeat; `question_attempts` ditambah `answered_at`.
 
 ## Batasan yang jujur (web)
 
@@ -108,7 +128,22 @@ Tabel lanjutan minggu 6–8:
 ```bash
 php artisan exam:regrade      # Hitung ulang nilai attempt untuk revisi soal yang menunggu re-grade
 php artisan exam:auto-submit   # Kumpulkan otomatis attempt yang waktunya sudah habis
+php artisan metrics:collect    # Satu cuplikan metrik server + evaluasi ambang (jalankan tiap 30 detik saat ujian)
 ```
+
+## Batasan Pusat Kendali (jujur)
+
+- **Monitoring real-time memakai polling AJAX 20 detik, bukan WebSocket.**
+  Cukup untuk MVP; WebSocket menyusul bila diperlukan.
+- **Metrik worker PHP-FPM selalu "tidak tersedia"** karena aplikasi
+  berjalan lewat `php artisan serve`, bukan PHP-FPM. Metrik ini baru
+  terisi setelah aplikasi dipindah ke PHP-FPM + nginx.
+- **Deteksi "pindah aplikasi" di web** memakai `visibilitychange` /
+  `blur` browser — mendeteksi tab diminimalkan / jendela kehilangan
+  fokus, bukan aplikasi lain di HP. Deteksi yang lebih kuat ada di
+  aplikasi Flutter (minggu 10–11).
+- **Anomali adalah indikasi, bukan vonis.** Tidak ada nilai yang diubah
+  dan tidak ada attempt yang dikunci otomatis oleh deteksi anomali.
 
 ## Pengembangan
 

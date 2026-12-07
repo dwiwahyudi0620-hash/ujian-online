@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\Attempt;
 use App\Models\Exam;
+use App\Models\ProctorMessage;
+use App\Models\SessionParticipant;
 use App\Services\DeviceBindingService;
 use App\Services\ExamEngineService;
 use Illuminate\Http\Request;
@@ -60,6 +62,17 @@ class ExamTakeController extends Controller
             return redirect()->route('take.show', $activeAttempt);
         }
 
+        // Attempt yang dikunci proktor: tampilkan halaman terkunci,
+        // bukan memulai ulang.
+        $lockedAttempt = Attempt::where('user_id', $user->id)
+            ->where('exam_id', $exam->id)
+            ->where('status', 'locked')
+            ->first();
+
+        if ($lockedAttempt) {
+            return redirect()->route('take.locked', $lockedAttempt);
+        }
+
         $usedAttempts = Attempt::where('user_id', $user->id)
             ->where('exam_id', $exam->id)
             ->whereIn('status', ['submitted', 'graded'])
@@ -75,8 +88,59 @@ class ExamTakeController extends Controller
 
         $attempt = $this->engine->startAttempt($exam, $user, $fingerprint, $request->ip());
 
+        // Kehadiran otomatis: peserta sesi aktif ujian ini ditandai hadir.
+        SessionParticipant::where('user_id', $user->id)
+            ->whereHas('session', function ($q) use ($exam) {
+                $q->where('exam_id', $exam->id)->where('status', 'active');
+            })
+            ->where('attendance', 'belum')
+            ->get()
+            ->each(fn ($p) => $p->markPresent());
+
         return redirect()->route('take.show', $attempt)
             ->with('device_warning', $deviceCheck['warning']);
+    }
+
+    /**
+     * Halaman attempt terkunci proktor (v5 §6.7.2).
+     */
+    public function locked(Request $request, Attempt $attempt)
+    {
+        $this->authorizeAttempt($request, $attempt);
+
+        if (! $attempt->isLocked()) {
+            return redirect()->route('take.show', $attempt);
+        }
+
+        $messages = $attempt->proctorMessages()->with('sender')->limit(10)->get();
+
+        return view('take.locked', compact('attempt', 'messages'));
+    }
+
+    /**
+     * Pesan proktor yang belum dibaca (dipoll JS di halaman ujian).
+     * Pesan ditandai sudah dibaca saat diambil.
+     */
+    public function messages(Request $request, Attempt $attempt)
+    {
+        $this->authorizeAttempt($request, $attempt);
+
+        $messages = ProctorMessage::where('attempt_id', $attempt->id)
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->with('sender')
+            ->orderBy('created_at')
+            ->get();
+
+        $messages->each(fn ($m) => $m->update(['read_at' => now()]));
+
+        return response()->json([
+            'messages' => $messages->map(fn ($m) => [
+                'at' => $m->created_at->format('H:i:s'),
+                'from' => $m->sender?->name ?? 'Proktor',
+                'message' => $m->message,
+            ])->all(),
+        ]);
     }
 
     /**
@@ -85,6 +149,11 @@ class ExamTakeController extends Controller
     public function show(Request $request, Attempt $attempt)
     {
         $this->authorizeAttempt($request, $attempt);
+
+        // Attempt dikunci proktor: siswa tidak dapat lanjut sampai dibuka.
+        if ($attempt->isLocked()) {
+            return redirect()->route('take.locked', $attempt);
+        }
 
         if ($attempt->status !== 'started') {
             return redirect()->route('take.result', $attempt);
@@ -108,7 +177,16 @@ class ExamTakeController extends Controller
 
         $deviceCheck = $this->devices->checkAttemptDevice($request->user(), $request);
 
-        return view('take.show', compact('attempt', 'exam', 'rows', 'remaining', 'display', 'deviceCheck'));
+        // Pesan proktor yang belum dibaca — tampil di halaman ujian.
+        $messages = ProctorMessage::where('attempt_id', $attempt->id)
+            ->where('user_id', $request->user()->id)
+            ->whereNull('read_at')
+            ->with('sender')
+            ->orderBy('created_at')
+            ->get();
+        $messages->each(fn ($m) => $m->update(['read_at' => now()]));
+
+        return view('take.show', compact('attempt', 'exam', 'rows', 'remaining', 'display', 'deviceCheck', 'messages'));
     }
 
     /**
@@ -118,6 +196,11 @@ class ExamTakeController extends Controller
     public function save(Request $request, Attempt $attempt)
     {
         $this->authorizeAttempt($request, $attempt);
+
+        // Attempt dikunci proktor: tolak autosave (HTTP 423).
+        if ($attempt->isLocked()) {
+            return response()->json(['error' => 'locked', 'message' => 'Attempt dikunci proktor.'], 423);
+        }
 
         $answers = $request->input('answers', []);
         if (! is_array($answers)) {
@@ -140,6 +223,11 @@ class ExamTakeController extends Controller
     public function submit(Request $request, Attempt $attempt)
     {
         $this->authorizeAttempt($request, $attempt);
+
+        // Attempt dikunci proktor: tidak bisa dikumpulkan sampai dibuka.
+        if ($attempt->isLocked()) {
+            return redirect()->route('take.locked', $attempt);
+        }
 
         if ($attempt->status !== 'started') {
             return redirect()->route('take.result', $attempt);

@@ -25,6 +25,9 @@ class Attempt extends Model
         'ip_address',
         'score',
         'max_score',
+        'locked_at',
+        'locked_by',
+        'lock_reason',
     ];
 
     protected function casts(): array
@@ -33,6 +36,7 @@ class Attempt extends Model
             'started_at' => 'datetime',
             'finished_at' => 'datetime',
             'submitted_at' => 'datetime',
+            'locked_at' => 'datetime',
             'score' => 'decimal:2',
             'max_score' => 'decimal:2',
         ];
@@ -76,6 +80,54 @@ class Attempt extends Model
     public function isActive(): bool
     {
         return $this->status === 'started';
+    }
+
+    /**
+     * Apakah attempt ini dikunci proktor (v5 §6.7.2).
+     */
+    public function isLocked(): bool
+    {
+        return $this->status === 'locked';
+    }
+
+    /**
+     * Proktor yang mengunci attempt ini.
+     */
+    public function locker()
+    {
+        return $this->belongsTo(User::class, 'locked_by');
+    }
+
+    /**
+     * Pesan proktor untuk attempt ini.
+     */
+    public function proctorMessages()
+    {
+        return $this->hasMany(ProctorMessage::class)->orderByDesc('created_at');
+    }
+
+    /**
+     * Kunci attempt (proktor). Siswa tidak dapat lanjut sampai dibuka.
+     */
+    public function lock(User $by, string $reason): void
+    {
+        $this->status = 'locked';
+        $this->locked_at = now();
+        $this->locked_by = $by->id;
+        $this->lock_reason = $reason;
+        $this->save();
+    }
+
+    /**
+     * Buka kembali attempt yang dikunci.
+     */
+    public function unlock(): void
+    {
+        $this->status = 'started';
+        $this->locked_at = null;
+        $this->locked_by = null;
+        $this->lock_reason = null;
+        $this->save();
     }
 
     /**

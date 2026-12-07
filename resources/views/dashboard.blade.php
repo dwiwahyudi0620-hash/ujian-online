@@ -22,12 +22,15 @@
                         dan revisi soal terpakai dengan versi tersimpan. Mesin ujian selesai
                         di minggu 6–8 (v5): penyusun ujian, attempt &amp; timer server-side,
                         autosave, penilaian otomatis + esai, sinkron offline, dan device binding.
+                        Pusat Kendali Ujian selesai di minggu 9 (v5): sesi &amp; ruangan,
+                        monitoring ujian real-time, monitoring server, dan monitoring perangkat.
                     </p>
                     @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
                         <p class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('bank-soal.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Buka Bank Soal →</a>
                             <a href="{{ route('exams.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Susun Ujian →</a>
                             <a href="{{ route('grading.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Nilai Esai →</a>
+                            <a href="{{ route('command-center.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Pusat Kendali →</a>
                         </p>
                     @elseif (Auth::user()->role === 'kepsek')
                         <p class="mt-4">
