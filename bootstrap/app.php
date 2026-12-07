@@ -23,6 +23,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pencatat metrik request (v5 §6.7.3): laju request, error 5xx,
         // durasi respons (p95) — ringan, tidak pernah menggagalkan request.
         $middleware->append(\App\Http\Middleware\RecordRequestMetrics::class);
+
+        // Dipasang di subpath https://pakwi.my.id/ujian-online lewat reverse
+        // proxy nginx: percayai header X-Forwarded-* agar skema & host benar.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //
