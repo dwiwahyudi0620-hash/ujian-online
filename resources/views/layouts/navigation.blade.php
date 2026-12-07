@@ -15,6 +15,15 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
+                        <x-nav-link :href="route('bank-soal.index')" :active="request()->routeIs('bank-soal.*')">
+                            {{ __('Bank Soal') }}
+                        </x-nav-link>
+                    @elseif (Auth::user()->role === 'kepsek')
+                        <x-nav-link :href="route('bank-soal.summary')" :active="request()->routeIs('bank-soal.summary')">
+                            {{ __('Ringkasan Bank Soal') }}
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +79,15 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+            @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
+                <x-responsive-nav-link :href="route('bank-soal.index')" :active="request()->routeIs('bank-soal.*')">
+                    {{ __('Bank Soal') }}
+                </x-responsive-nav-link>
+            @elseif (Auth::user()->role === 'kepsek')
+                <x-responsive-nav-link :href="route('bank-soal.summary')" :active="request()->routeIs('bank-soal.summary')">
+                    {{ __('Ringkasan Bank Soal') }}
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->

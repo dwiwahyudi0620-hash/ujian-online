@@ -17,9 +17,19 @@
                     <p class="mt-4 text-sm text-gray-600 dark:text-gray-400">
                         Aplikasi Ujian Online — SMAN 2 Kota Mojokerto. Fondasi minggu 1–2
                         (v5): autentikasi &amp; peran, struktur rubrik &amp; antrean penilaian,
-                        dan model inti (ujian, soal, attempt). Bank soal dan mesin ujian
-                        menyusul di minggu 3–8.
+                        dan model inti (ujian, soal, attempt). Bank soal selesai di minggu 3–5
+                        (v5): CRUD 9 jenis soal, pratinjau, impor Moodle XML &amp; Excel,
+                        dan revisi soal terpakai dengan versi tersimpan.
                     </p>
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
+                        <p class="mt-4">
+                            <a href="{{ route('bank-soal.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Buka Bank Soal →</a>
+                        </p>
+                    @elseif (Auth::user()->role === 'kepsek')
+                        <p class="mt-4">
+                            <a href="{{ route('bank-soal.summary') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Ringkasan Bank Soal →</a>
+                        </p>
+                    @endif
                 </div>
             </div>
 

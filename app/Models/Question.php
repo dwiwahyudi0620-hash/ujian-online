@@ -31,6 +31,40 @@ class Question extends Model
         'soal_kode',
     ];
 
+    /** 9 jenis MVP (v5 §3.1, Tabel 14 minggu 3–5). */
+    public const MVP_TYPES = [
+        'pilihan_ganda',
+        'pg_kompleks',
+        'menjodohkan',
+        'benar_salah',
+        'isian_singkat',
+        'esai',
+        'numerik',
+        'kategorisasi',
+        'mengurutkan',
+    ];
+
+    /** Label jenis soal untuk tampilan. */
+    public const TYPE_LABELS = [
+        'pilihan_ganda' => 'Pilihan Ganda',
+        'pg_kompleks' => 'PG Kompleks (Multi-respons)',
+        'menjodohkan' => 'Menjodohkan',
+        'benar_salah' => 'Benar / Salah',
+        'isian_singkat' => 'Isian Singkat',
+        'esai' => 'Esai / Uraian',
+        'numerik' => 'Numerik',
+        'kategorisasi' => 'Kategorisasi',
+        'mengurutkan' => 'Mengurutkan',
+        'menyusun_kata' => 'Menyusun Kata (Fase 2)',
+        'diagram_berlabel' => 'Diagram Berlabel (Fase 2)',
+        'cloze' => 'Cloze / Rumpang',
+        'seret_letakkan' => 'Seret & Letakkan',
+        'soal_kode' => 'Soal Berbasis Kode',
+    ];
+
+    /** Tingkat kesukaran (v5 §6.2). */
+    public const DIFFICULTIES = ['mudah', 'sedang', 'sukar'];
+
     protected $fillable = [
         'type',
         'content',
@@ -41,6 +75,8 @@ class Question extends Model
         'version',
         'status',
         'created_by',
+        'question_category_id',
+        'tags',
     ];
 
     protected function casts(): array
@@ -48,8 +84,66 @@ class Question extends Model
         return [
             'payload' => 'array',
             'answer_key' => 'array',
+            'tags' => 'array',
             'weight' => 'decimal:2',
         ];
+    }
+
+    /**
+     * Label jenis soal ini.
+     */
+    public function typeLabel(): string
+    {
+        return self::TYPE_LABELS[$this->type] ?? $this->type;
+    }
+
+    /**
+     * Apakah soal ini jenis MVP (bukan Fase 2)?
+     */
+    public function isMvpType(): bool
+    {
+        return in_array($this->type, self::MVP_TYPES, true);
+    }
+
+    /**
+     * Apakah soal ini sudah pernah dipakai dalam ujian?
+     *
+     * Tabel exam_questions baru ada di minggu 6–8; selama belum ada,
+     * soal dianggap belum terpakai. Setelah tabel itu ada, pemeriksaan
+     * ini menjadi penentu apakah soal boleh dihapus atau hanya diarsipkan.
+     */
+    public function usedInExams(): bool
+    {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('exam_questions')) {
+            return false;
+        }
+
+        return \Illuminate\Support\Facades\DB::table('exam_questions')
+            ->where('question_id', $this->id)->exists();
+    }
+
+    /**
+     * Kategori soal ini.
+     */
+    public function category()
+    {
+        return $this->belongsTo(QuestionCategory::class, 'question_category_id');
+    }
+
+    /**
+     * Riwayat versi soal ini (v5 §3.4), terbaru dulu.
+     */
+    public function versions()
+    {
+        return $this->hasMany(QuestionVersion::class)->orderByDesc('version');
+    }
+
+    /**
+     * Jejak audit revisi soal ini (v5 §3.4), terbaru dulu.
+     */
+    public function revisions()
+    {
+        return $this->hasMany(QuestionRevision::class)->orderByDesc('created_at');
     }
 
     /**
