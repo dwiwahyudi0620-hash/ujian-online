@@ -24,6 +24,7 @@ class Attempt extends Model
         'device_token',
         'ip_address',
         'score',
+        'max_score',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ class Attempt extends Model
             'finished_at' => 'datetime',
             'submitted_at' => 'datetime',
             'score' => 'decimal:2',
+            'max_score' => 'decimal:2',
         ];
     }
 
@@ -53,10 +55,34 @@ class Attempt extends Model
     }
 
     /**
+     * Jawaban per soal pada attempt ini, sesuai urutan soal siswa.
+     */
+    public function questionAttempts()
+    {
+        return $this->hasMany(QuestionAttempt::class)->orderBy('sort_order');
+    }
+
+    /**
      * Antrean penilaian esai pada attempt ini.
      */
     public function gradingQueue()
     {
         return $this->hasMany(GradingQueue::class);
+    }
+
+    /**
+     * Apakah attempt ini masih berjalan (belum dikumpulkan).
+     */
+    public function isActive(): bool
+    {
+        return $this->status === 'started';
+    }
+
+    /**
+     * Apakah attempt ini sudah dikumpulkan/dinilai.
+     */
+    public function isFinished(): bool
+    {
+        return in_array($this->status, ['submitted', 'graded', 'locked'], true);
     }
 }

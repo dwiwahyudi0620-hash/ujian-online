@@ -8,7 +8,14 @@ CBT Moodle tetap berjalan sebagai pengaman sampai sistem ini lolos gladi.
 ## Status
 
 Fondasi minggu 1–2 (v5 §10) — Laravel 12 + Breeze + SQLite + Redis.
-Bank soal (minggu 3–5) dan mesin ujian (minggu 6–8) belum dibangun.
+Bank soal minggu 3–5 selesai: CRUD 9 jenis soal MVP, pratinjau, impor
+Moodle XML & Excel, revisi berversi + penanda re-grade, kategori/tag,
+RBAC bank soal.
+Mesin ujian minggu 6–8 selesai: penyusun ujian (manual + acak), attempt
+& timer server-side, autosave + resume, penilaian otomatis 9 jenis soal,
+penilaian esai manual dengan rubrik, re-grade (`exam:regrade` +
+tombol Admin), sinkron offline (paket terenkripsi AES + kirim jawaban),
+device binding (peringatan + log di web), monitor attempt (pengawas).
 
 ## Menjalankan (server t310)
 
@@ -69,8 +76,39 @@ log (menyusul bersama modul audit).
 - `grading_queue` — antrean penilaian esai (status, payload jawaban,
   `ai_result` nullable — diisi model AI di Fase 2).
 
-Tabel lanjutan (devices, exam_packages, offline_answers, device_bindings,
-dsb. — v5 Tabel 10) menyusul di minggu 6–9.
+Tabel lanjutan minggu 6–8:
+
+- `exam_questions` — kaitan ujian ↔ soal (urutan dasar, bobot, versi soal).
+- `question_attempts` — jawaban per soal per attempt (urutan per siswa,
+  versi soal saat dikerjakan, jawaban JSON, skor per soal).
+- `exam_packages` — paket soal offline terenkripsi (token, hash paket).
+- `offline_answers` — jawaban offline yang masuk lewat sinkronisasi
+  (idempotent per soal; status synced/rejected).
+- `devices` + `device_bindings` + `device_events` — perangkat siswa,
+  pengikatan akun–perangkat, dan log peristiwa perangkat.
+- `essay_grades` — penilaian esai guru (skor per kriteria rubrik).
+
+## Batasan yang jujur (web)
+
+- **Device binding di web bersifat peringatan + log, bukan pemblokiran
+  keras.** Browser tidak bisa dikunci seperti aplikasi native: attempt
+  dari perangkat tak terikat tetap bisa dimulai, tetapi dicatat sebagai
+  peristiwa perangkat dan ditampilkan sebagai peringatan ke siswa dan
+  proktor. Pemblokiran keras berlaku di aplikasi Flutter (minggu 10–11).
+- **Sinkron offline web** memakai WebCrypto (AES-CBC) — butuh browser
+  modern dan konteks aman (HTTPS atau localhost/tailnet). Paket soal
+  tidak berisi kunci jawaban; server memverifikasi hash paket dan waktu
+  saat jawaban disinkronkan.
+- **Kumpul otomatis saat waktu habis** berjalan saat siswa berinteraksi
+  (buka/simpan/kumpul) dan lewat perintah `php artisan exam:auto-submit`
+  (jalankan berkala lewat cron bila diinginkan).
+
+## Perintah artisan
+
+```bash
+php artisan exam:regrade      # Hitung ulang nilai attempt untuk revisi soal yang menunggu re-grade
+php artisan exam:auto-submit   # Kumpulkan otomatis attempt yang waktunya sudah habis
+```
 
 ## Pengembangan
 
@@ -80,4 +118,5 @@ npm install && npm run build   # Node ada di ~/.local/node/bin
 php artisan test
 ```
 
-Repo git lokal di t310; belum di-push ke GitHub (repo belum dibuat).
+Repo git lokal di t310; di-push ke GitHub `dwiwahyudi0620-hash/ujian-online`
+(commit fondasi `d6cdde3d`, bank soal `52805988`).

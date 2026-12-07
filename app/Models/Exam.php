@@ -45,10 +45,69 @@ class Exam extends Model
     }
 
     /**
+     * Kaitan ujian ↔ soal (urutan dasar + bobot), sesuai urutan dasar.
+     */
+    public function examQuestions()
+    {
+        return $this->hasMany(ExamQuestion::class)->orderBy('sort_order');
+    }
+
+    /**
+     * Soal-soal ujian ini (lewat pivot exam_questions).
+     */
+    public function questions()
+    {
+        return $this->belongsToMany(Question::class, 'exam_questions')
+            ->withPivot(['sort_order', 'weight', 'question_version'])
+            ->withTimestamps()
+            ->orderBy('exam_questions.sort_order');
+    }
+
+    /**
      * Attempt (keikutsertaan) pada ujian ini.
      */
     public function attempts()
     {
         return $this->hasMany(Attempt::class);
+    }
+
+    /**
+     * Batas percobaan per siswa (pengaturan ujian; bawaan 1).
+     */
+    public function maxAttempts(): int
+    {
+        return (int) ($this->settings['max_attempts'] ?? 1);
+    }
+
+    /**
+     * Apakah soal ujian diacak per siswa (bawaan: ya).
+     */
+    public function shuffleQuestions(): bool
+    {
+        return (bool) ($this->settings['shuffle_questions'] ?? true);
+    }
+
+    /**
+     * Apakah ujian ini sedang dalam jendela waktu (bila diatur).
+     */
+    public function isWithinWindow(?\DateTimeInterface $at = null): bool
+    {
+        $at = $at ?? now();
+        if ($this->starts_at && $at < $this->starts_at) {
+            return false;
+        }
+        if ($this->ends_at && $at > $this->ends_at) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Apakah ujian ini bisa dikerjakan siswa sekarang.
+     */
+    public function isOpenForStudents(?\DateTimeInterface $at = null): bool
+    {
+        return $this->status === 'published' && $this->isWithinWindow($at);
     }
 }

@@ -163,6 +163,16 @@ class Question extends Model
     }
 
     /**
+     * Ujian yang memakai soal ini (lewat pivot exam_questions).
+     */
+    public function exams()
+    {
+        return $this->belongsToMany(Exam::class, 'exam_questions')
+            ->withPivot(['sort_order', 'weight', 'question_version'])
+            ->withTimestamps();
+    }
+
+    /**
      * Antrean penilaian esai untuk soal ini.
      */
     public function gradingQueue()

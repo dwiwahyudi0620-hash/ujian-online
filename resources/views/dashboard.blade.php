@@ -19,15 +19,23 @@
                         (v5): autentikasi &amp; peran, struktur rubrik &amp; antrean penilaian,
                         dan model inti (ujian, soal, attempt). Bank soal selesai di minggu 3–5
                         (v5): CRUD 9 jenis soal, pratinjau, impor Moodle XML &amp; Excel,
-                        dan revisi soal terpakai dengan versi tersimpan.
+                        dan revisi soal terpakai dengan versi tersimpan. Mesin ujian selesai
+                        di minggu 6–8 (v5): penyusun ujian, attempt &amp; timer server-side,
+                        autosave, penilaian otomatis + esai, sinkron offline, dan device binding.
                     </p>
                     @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru'], true))
-                        <p class="mt-4">
+                        <p class="mt-4 flex flex-wrap gap-2">
                             <a href="{{ route('bank-soal.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Buka Bank Soal →</a>
+                            <a href="{{ route('exams.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Susun Ujian →</a>
+                            <a href="{{ route('grading.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Nilai Esai →</a>
                         </p>
                     @elseif (Auth::user()->role === 'kepsek')
                         <p class="mt-4">
                             <a href="{{ route('bank-soal.summary') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Ringkasan Bank Soal →</a>
+                        </p>
+                    @elseif (Auth::user()->role === 'siswa')
+                        <p class="mt-4">
+                            <a href="{{ route('take.index') }}" class="inline-flex items-center px-4 py-2 bg-gray-800 dark:bg-gray-200 border border-transparent rounded-md font-semibold text-xs text-white dark:text-gray-800 uppercase tracking-widest hover:bg-gray-700">Ujian Saya →</a>
                         </p>
                     @endif
                 </div>

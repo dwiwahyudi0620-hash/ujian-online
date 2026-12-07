@@ -61,4 +61,12 @@ class GradingQueue extends Model
     {
         return $this->belongsTo(User::class, 'graded_by');
     }
+
+    /**
+     * Penilaian esai guru untuk entri antrean ini (bila sudah dinilai).
+     */
+    public function essayGrade()
+    {
+        return $this->hasOne(EssayGrade::class);
+    }
 }

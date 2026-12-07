@@ -13,8 +13,11 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Hak akses bank soal (v5 §3.5 & §6.2): super_admin, admin, guru.
         // Pemakaian: ->middleware('bank-soal:super_admin,admin,guru')
+        // Hak akses umum berdasarkan peran (v5 §3.5).
+        // Pemakaian: ->middleware('role:super_admin,admin')
         $middleware->alias([
             'bank-soal' => \App\Http\Middleware\EnsureQuestionBankAccess::class,
+            'role' => \App\Http\Middleware\EnsureRole::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

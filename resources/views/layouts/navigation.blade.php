@@ -19,9 +19,33 @@
                         <x-nav-link :href="route('bank-soal.index')" :active="request()->routeIs('bank-soal.*')">
                             {{ __('Bank Soal') }}
                         </x-nav-link>
+                        <x-nav-link :href="route('exams.index')" :active="request()->routeIs('exams.index') || request()->routeIs('exams.show') || request()->routeIs('exams.create') || request()->routeIs('exams.edit')">
+                            {{ __('Ujian') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('grading.index')" :active="request()->routeIs('grading.*')">
+                            {{ __('Penilaian') }}
+                        </x-nav-link>
                     @elseif (Auth::user()->role === 'kepsek')
                         <x-nav-link :href="route('bank-soal.summary')" :active="request()->routeIs('bank-soal.summary')">
                             {{ __('Ringkasan Bank Soal') }}
+                        </x-nav-link>
+                    @endif
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru', 'pengawas', 'kepsek'], true))
+                        <x-nav-link :href="route('exams.monitor-index')" :active="request()->routeIs('exams.monitor*')">
+                            {{ __('Monitor Ujian') }}
+                        </x-nav-link>
+                    @endif
+                    @if (in_array(Auth::user()->role, ['super_admin', 'admin'], true))
+                        <x-nav-link :href="route('devices.index')" :active="request()->routeIs('devices.index')">
+                            {{ __('Perangkat') }}
+                        </x-nav-link>
+                    @endif
+                    @if (Auth::user()->role === 'siswa')
+                        <x-nav-link :href="route('take.index')" :active="request()->routeIs('take.*')">
+                            {{ __('Ujian Saya') }}
+                        </x-nav-link>
+                        <x-nav-link :href="route('devices.mine')" :active="request()->routeIs('devices.mine')">
+                            {{ __('Perangkat Saya') }}
                         </x-nav-link>
                     @endif
                 </div>
@@ -83,9 +107,33 @@
                 <x-responsive-nav-link :href="route('bank-soal.index')" :active="request()->routeIs('bank-soal.*')">
                     {{ __('Bank Soal') }}
                 </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('exams.index')" :active="request()->routeIs('exams.*')">
+                    {{ __('Ujian') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('grading.index')" :active="request()->routeIs('grading.*')">
+                    {{ __('Penilaian') }}
+                </x-responsive-nav-link>
             @elseif (Auth::user()->role === 'kepsek')
                 <x-responsive-nav-link :href="route('bank-soal.summary')" :active="request()->routeIs('bank-soal.summary')">
                     {{ __('Ringkasan Bank Soal') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (in_array(Auth::user()->role, ['super_admin', 'admin', 'guru', 'pengawas', 'kepsek'], true))
+                <x-responsive-nav-link :href="route('exams.monitor-index')" :active="request()->routeIs('exams.monitor*')">
+                    {{ __('Monitor Ujian') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (in_array(Auth::user()->role, ['super_admin', 'admin'], true))
+                <x-responsive-nav-link :href="route('devices.index')" :active="request()->routeIs('devices.index')">
+                    {{ __('Perangkat') }}
+                </x-responsive-nav-link>
+            @endif
+            @if (Auth::user()->role === 'siswa')
+                <x-responsive-nav-link :href="route('take.index')" :active="request()->routeIs('take.*')">
+                    {{ __('Ujian Saya') }}
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('devices.mine')" :active="request()->routeIs('devices.mine')">
+                    {{ __('Perangkat Saya') }}
                 </x-responsive-nav-link>
             @endif
         </div>

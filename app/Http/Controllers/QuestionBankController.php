@@ -415,17 +415,37 @@ class QuestionBankController extends Controller
     }
 
     /**
-     * Terapkan opsi jawaban (PG / PG kompleks): hapus yang lama, buat baru.
+     * Terapkan opsi jawaban (PG / PG kompleks). Opsi diperbarui DI TEMPAT
+     * berdasarkan urutan (sort_order) agar ID opsi STABIL — jawaban ujian
+     * tersimpan sebagai ID opsi, sehingga ID yang berubah pada tiap revisi
+     * akan merusak penilaian & re-grade (jawaban lama tak lagi cocok dengan
+     * opsi baru). Opsi berlebih dihapus, yang kurang dibuat baru.
      */
     protected function applyOptions(Question $question, array $options): void
     {
-        $question->options()->delete();
-        foreach ($options as $opt) {
-            if ($opt['content'] === '') {
+        $existing = $question->options()->orderBy('sort_order')->get()->values();
+        $keptIds = [];
+
+        foreach ($options as $i => $opt) {
+            if (($opt['content'] ?? '') === '') {
                 continue;
             }
-            $question->options()->create($opt);
+            $data = [
+                'label' => $opt['label'],
+                'content' => $opt['content'],
+                'is_correct' => $opt['is_correct'],
+                'sort_order' => $opt['sort_order'] ?? $i,
+            ];
+            if (isset($existing[$i])) {
+                $existing[$i]->update($data);
+                $keptIds[] = $existing[$i]->id;
+            } else {
+                $keptIds[] = $question->options()->create($data)->id;
+            }
         }
+
+        // Hapus opsi lama yang tidak lagi dipakai (mis. jumlah opsi berkurang).
+        $question->options()->whereNotIn('id', $keptIds)->delete();
     }
 
     /**
